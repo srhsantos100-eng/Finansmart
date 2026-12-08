@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FinanSmart" />
+
+  <title>FinanSmart — Controlo de Gastos Pessoais</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.15), transparent 50%),
+                  var(--bg);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+    }
+
+    .auth-subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #052e16;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-demo {
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-demo:hover {
+      background: var(--surface-2);
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 13px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .income { color: #34d399; }
+    .expense { color: #f87171; }
+
+    .progress-track {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 260px;
+    }
+
+    .tx-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filters-bar > * {
+      flex: 1 1 180px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .btn-del {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .table-wrap { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <svg id="finanSmartLogoTemplate" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="hidden">
+    <rect x="6" y="6" width="108" height="108" rx="28" fill="#111827" stroke="#34d399" stroke-width="4" />
+    <path d="M24 72 L46 50 L62 62 L92 30" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+    <polygon points="74,28 96,26 94,48" fill="#34d399" />
+    <text x="60" y="96" text-anchor="middle" fill="#6ee7b7" font-size="34" font-weight="800" font-family="Arial, sans-serif">R$</text>
+  </svg>
+
+  <section id="authSection" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-logo" data-logo-slot></div>
+        <h2>FinanSmart</h2>
+      </div>
+      <p class="auth-subtitle">Controlo de gastos pessoais, metas e gráficos em tempo real.</p>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" onclick="switchAuthTab('login')">Entrar</button>
+        <button id="tabRegister" class="tab-btn" onclick="switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <div id="authError" class="error-msg hidden"></div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div id="nameGroup" class="form-group hidden">
+          <label for="authName">O teu nome</label>
+          <input id="authName" type="text" placeholder="Ex: João Silva" />
+        </div>
+        <div class="form-group">
+          <label for="authEmail">E-mail</label>
+          <input id="authEmail" type="email" required placeholder="voce@exemplo.com" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Palavra-passe</label>
+          <input id="authPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary">Entrar</button>
+      </form>
+
+      <button type="button" class="btn btn-demo" onclick="loginDemo()">
+        Aceder Conta Demonstração
+      </button>
+    </div>
+  </section>
+
+  <section id="appSection" class="hidden">
+    <header class="topbar">
+      <div class="brand" style="margin:0;">
+        <div class="brand-logo" data-logo-slot></div>
+        <strong>FinanSmart</strong>
+      </div>
+      <div class="user-area">
+        <span id="currentUserName"></span>
+        <button class="btn btn-sm" onclick="logout()">Sair</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="kpis">
+        <div class="card">
+          <div class="kpi-label">Saldo Atual</div>
+          <div id="kpiBalance" class="kpi-value">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Receitas Totais</div>
+          <div id="kpiIncome" class="kpi-value income">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Despesas Totais</div>
+          <div id="kpiExpense" class="kpi-value expense">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Taxa de Poupança</div>
+          <div id="kpiSavings" class="kpi-value">0%</div>
+          <div class="progress-track">
+            <div id="savingsBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom: 12px; font-size: 16px;">Fluxo Mensal (Receitas vs Despesas)</h3>
+          <div class="chart-box">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom: 12px; font-size: 16px;">Despesas por Categoria</h3>
+          <div class="chart-box">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 20px;">
+        <h3 style="margin-bottom: 14px; font-size: 16px;">Nova Transação</h3>
+        <form id="txForm" class="tx-form-grid" onsubmit="addTransaction(event)">
+          <div>
+            <label for="txDesc">Descrição</label>
+            <input id="txDesc" type="text" required placeholder="Ex: Supermercado" />
+          </div>
+          <div>
+            <label for="txAmount">Valor (R$)</label>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="150.00" />
+          </div>
+          <div>
+            <label for="txType">Tipo</label>
+            <select id="txType" onchange="updateCategoryOptions()">
+              <option value="expense">Despesa</option>
+              <option value="income">Receita</option>
+            </select>
+          </div>
+          <div>
+            <label for="txCategory">Categoria</label>
+            <select id="txCategory"></select>
+          </div>
+          <div>
+            <label for="txDate">Data</label>
+            <input id="txDate" type="date" required />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Adicionar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom: 12px; font-size: 16px;">Histórico de Transações</h3>
+        <div class="filters-bar">
+          <input id="searchInput" type="text" placeholder="Pesquisar descrição..." oninput="renderApp()" />
+          <select id="filterType" onchange="renderApp()">
+            <option value="all">Todos os tipos</option>
+            <option value="income">Receitas</option>
+            <option value="expense">Despesas</option>
+          </select>
+          <select id="filterCategory" onchange="renderApp()">
+            <option value="all">Todas as categorias</option>
+            <option value="Salário">Salário</option>
+            <option value="Freelance">Freelance</option>
+            <option value="Alimentação">Alimentação</option>
+            <option value="Habitação">Habitação</option>
+            <option value="Transportes">Transportes</option>
+            <option value="Lazer">Lazer</option>
+            <option value="Saúde">Saúde</option>
+            <option value="Educação">Educação</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const USERS_KEY = "finansmart_users_v1";
+    const SESSION_KEY = "finansmart_session_v1";
+
+    const EXPENSE_CATS = ["Alimentação", "Habitação", "Transportes", "Lazer", "Saúde", "Educação", "Outros"];
+    const INCOME_CATS = ["Salário", "Freelance", "Investimentos", "Outros"];
+
+    let authMode = "login";
+    let currentUser = null;
+    let monthlyChartInstance = null;
+    let categoryChartInstance = null;
+
+    function mountLogoAssets() {
+      const template = document.getElementById("finanSmartLogoTemplate");
+      if (!template) return;
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">${template.innerHTML}</svg>`;
+
+      document.querySelectorAll("[data-logo-slot]").forEach(slot => {
+        slot.innerHTML = svgMarkup;
+      });
+
+      const encodedSvg = encodeURIComponent(svgMarkup);
+      const dataUrl = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
+
+      let iconLink = document.querySelector('link[rel="icon"]');
+      if (!iconLink) {
+        iconLink = document.createElement("link");
+        iconLink.rel = "icon";
+        document.head.appendChild(iconLink);
+      }
+      iconLink.type = "image/svg+xml";
+      iconLink.href = dataUrl;
+
+      let appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!appleLink) {
+        appleLink = document.createElement("link");
+        appleLink.rel = "apple-touch-icon";
+        document.head.appendChild(appleLink);
+      }
+      appleLink.href = dataUrl;
+    }
+
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function sampleTransactions() {
+      const now = new Date();
+      const fmt = (monthsAgo, day) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, day);
+        return d.toISOString().split("T")[0];
+      };
+      return [
+        { id: 1, desc: "Salário Mensal", amount: 5200, type: "income", category: "Salário", date: fmt(0, 5) },
+        { id: 2, desc: "Renda e Condomínio", amount: 1850, type: "expense", category: "Habitação", date: fmt(0, 7) },
+        { id: 3, desc: "Supermercado", amount: 640, type: "expense", category: "Alimentação", date: fmt(0, 10) },
+        { id: 4, desc: "Combustível / App", amount: 320, type: "expense", category: "Transportes", date: fmt(0, 12) },
+        { id: 5, desc: "Jantar e Cinema", amount: 210, type: "expense", category: "Lazer", date: fmt(0, 14) },
+        { id: 6, desc: "Salário Mensal", amount: 5200, type: "income", category: "Salário", date: fmt(1, 5) },
+        { id: 7, desc: "Renda e Condomínio", amount: 1850, type: "expense", category: "Habitação", date: fmt(1, 7) },
+        { id: 8, desc: "Farmácia e Consulta", amount: 290, type: "expense", category: "Saúde", date: fmt(1, 15) },
+        { id: 9, desc: "Salário Mensal", amount: 5000, type: "income", category: "Salário", date: fmt(2, 5) },
+        { id: 10, desc: "Curso Online", amount: 250, type: "expense", category: "Educação", date: fmt(2, 18) }
+      ];
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("nameGroup").classList.toggle("hidden", mode === "login");
+      document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Entrar" : "Criar Conta";
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("authName").value.trim();
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const password = document.getElementById("authPassword").value;
+      const users = getUsers();
+
+      if (authMode === "register") {
+        if (!name) return showAuthError("Indica o teu nome.");
+        if (users[email]) return showAuthError("Este e-mail já está registado.");
+        users[email] = { name, email, password, transactions: [] };
+        saveUsers(users);
+        openSession(email);
+      } else {
+        const user = users[email];
+        if (!user || user.password !== password) {
+          return showAuthError("E-mail ou palavra-passe inválidos.");
+        }
+        openSession(email);
+      }
+    }
+
+    function loginDemo() {
+      const users = getUsers();
+      const demoEmail = "demo@finansmart.app";
+      if (!users[demoEmail]) {
+        users[demoEmail] = {
+          name: "Utilizador Demo",
+          email: demoEmail,
+          password: "demo",
+          transactions: sampleTransactions()
+        };
+        saveUsers(users);
+      }
+      openSession(demoEmail);
+    }
+
+    function openSession(email) {
+      localStorage.setItem(SESSION_KEY, email);
+      currentUser = email;
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      document.getElementById("txDate").valueAsDate = new Date();
+      updateCategoryOptions();
+      renderApp();
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("authSection").classList.remove("hidden");
+    }
+
+    function updateCategoryOptions() {
+      const type = document.getElementById("txType").value;
+      const select = document.getElementById("txCategory");
+      const list = type === "income" ? INCOME_CATS : EXPENSE_CATS;
+      select.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const users = getUsers();
+      const user = users[currentUser];
+      if (!user) return;
+
+      const tx = {
+        id: Date.now(),
+        desc: document.getElementById("txDesc").value.trim(),
+        amount: parseFloat(document.getElementById("txAmount").value),
+        type: document.getElementById("txType").value,
+        category: document.getElementById("txCategory").value,
+        date: document.getElementById("txDate").value
+      };
+
+      user.transactions.unshift(tx);
+      saveUsers(users);
+      document.getElementById("txDesc").value = "";
+      document.getElementById("txAmount").value = "";
+      renderApp();
+    }
+
+    function deleteTransaction(id) {
+      const users = getUsers();
+      const user = users[currentUser];
+      if (!user) return;
+      user.transactions = user.transactions.filter(t => t.id !== id);
+      saveUsers(users);
+      renderApp();
+    }
+
+    function renderApp() {
+      const users = getUsers();
+      const user = users[currentUser];
+      if (!user) return;
+
+      document.getElementById("currentUserName").textContent = `Olá, ${user.name}`;
+      const allTx = user.transactions || [];
+
+      const totalIncome = allTx.filter(t => t.type === "income").reduce((acc, t) => acc + t.amount, 0);
+      const totalExpense = allTx.filter(t => t.type === "expense").reduce((acc, t) => acc + t.amount, 0);
+      const balance = totalIncome - totalExpense;
+      const savingsRate = totalIncome > 0 ? Math.max(0, Math.round(((totalIncome - totalExpense) / totalIncome) * 100)) : 0;
+
+      document.getElementById("kpiBalance").textContent = formatBRL(balance);
+      document.getElementById("kpiIncome").textContent = formatBRL(totalIncome);
+      document.getElementById("kpiExpense").textContent = formatBRL(totalExpense);
+      document.getElementById("kpiSavings").textContent = `${savingsRate}%`;
+      document.getElementById("savingsBar").style.width = `${Math.min(100, savingsRate)}%`;
+
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filterType = document.getElementById("filterType").value;
+      const filterCategory = document.getElementById("filterCategory").value;
+
+      const filtered = allTx.filter(t => {
+        const matchDesc = t.desc.toLowerCase().includes(search);
+        const matchType = filterType === "all" || t.type === filterType;
+        const matchCat = filterCategory === "all" || t.category === filterCategory;
+        return matchDesc && matchType && matchCat;
+      });
+
+      const tbody = document.getElementById("txTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Nenhuma transação encontrada.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(t => `
+          <tr>
+            <td>${t.date.split("-").reverse().join("/")}</td>
+            <td>${t.desc}</td>
+            <td>${t.category}</td>
+            <td class="${t.type === "income" ? "income" : "expense"}">
+              ${t.type === "income" ? "+" : "-"} ${formatBRL(t.amount)}
+            </td>
+            <td><button class="btn-del" onclick="deleteTransaction(${t.id})">Eliminar</button></td>
+          </tr>
+        `).join("");
+      }
+
+      renderCharts(allTx);
+    }
+
+    function renderCharts(transactions) {
+      const monthMap = {};
+      transactions.forEach(t => {
+        const key = t.date.slice(0, 7);
+        if (!monthMap[key]) monthMap[key] = { income: 0, expense: 0 };
+        monthMap[key][t.type] += t.amount;
+      });
+
+      const sortedMonths = Object.keys(monthMap).sort().slice(-6);
+      const monthLabels = sortedMonths.map(m => {
+        const [y, mo] = m.split("-");
+        return `${mo}/${y.slice(2)}`;
+      });
+
+      const monthlyCtx = document.getElementById("monthlyChart").getContext("2d");
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(monthlyCtx, {
+        type: "bar",
+        data: {
+          labels: monthLabels,
+          datasets: [
+            {
+              label: "Receitas",
+              data: sortedMonths.map(m => monthMap[m].income),
+              backgroundColor: "#10b981",
+              borderRadius: 6
+            },
+            {
+              label: "Despesas",
+              data: sortedMonths.map(m => monthMap[m].expense),
+              backgroundColor: "#ef4444",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+          }
+        }
+      });
+
+      const catTotals = {};
+      transactions.filter(t => t.type === "expense").forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      });
+
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+      const palette = ["#10b981", "#3b82f6", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#f97316"];
+
+      const categoryCtx = document.getElementById("categoryChart").getContext("2d");
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(categoryCtx, {
+        type: "doughnut",
+        data: {
+          labels: catLabels.length ? catLabels : ["Sem despesas"],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length ? palette : ["#334155"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "right", labels: { color: "#cbd5e1" } } }
+        }
+      });
+    }
+
+    (function init() {
+      mountLogoAssets();
+      const savedSession = localStorage.getItem(SESSION_KEY);
+      const users = getUsers();
+      if (savedSession && users[savedSession]) {
+        openSession(savedSession);
+      }
+    })();
+  </script>
+</body>
+</html>
